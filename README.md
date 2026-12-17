@@ -20,4 +20,12 @@ python pipeline/features.py DATA
 python pipeline/model.py DATA OUT
 python pipeline/export.py DATA OUT locks   # writes OUT/dashboard.json -> copy to site/data.json
 ```
+## Rosters and injury reports
+```
+python pipeline/play_rates.py DATA            # once a season: how often listed players play, by status + practice (2016-2025)
+python pipeline/injury_backtest.py DATA       # optional: does injury load add anything beyond the market?
+python pipeline/availability.py DATA OUT      # each refresh: OUT/availability.json -> copy to site/availability.json
+```
+`availability.py` needs `injuries_2026`, `roster_weekly_2026`, `depth_charts_2026` and `snap_counts_2026` from nflverse plus `games.csv`. It builds, for all 32 teams: active / reserve-IR / practice-squad counts, roster moves since each team's previous week, depth-chart starters, and every player on the current injury report with practice participation, game status, usual snap share, next man up and a chance to play taken from 2016-2025 history. It also writes a timestamped `injury_report_<season>_wk<NN>_<time>.csv` so the report can be followed through the week. Refresh it on practice-report days (Wednesday to Friday afternoons, Eastern). Model E is unchanged: it still counts only regulars listed Out or Doubtful.
+
 `locks/` holds timestamped pregame forecasts. They are never edited after kickoff.

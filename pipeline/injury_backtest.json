@@ -1,0 +1,28 @@
+{
+ "seasons": "2016-2025",
+ "games": 2628,
+ "tests": [
+  {
+   "key": "od",
+   "label": "Out/Doubtful regulars (model E today)",
+   "mean_team_load": 0.79,
+   "alone_coef": -0.115,
+   "alone_p": 0.0005,
+   "with_market_coef": -0.024,
+   "with_market_p": 0.518,
+   "ats_pts": -0.34,
+   "ats_p": 0.105
+  },
+  {
+   "key": "exp",
+   "label": "Expected snaps lost (all statuses x play rates)",
+   "mean_team_load": 1.64,
+   "alone_coef": -0.109,
+   "alone_p": 0.0001,
+   "with_market_coef": -0.027,
+   "with_market_p": 0.386,
+   "ats_pts": -0.34,
+   "ats_p": 0.054
+  }
+ ]
+}

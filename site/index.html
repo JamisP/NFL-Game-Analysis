@@ -73,7 +73,7 @@ button.active,button[aria-pressed=true]{background:var(--accent);color:#0b1523;f
 </section>
 
 <nav class="nav" aria-label="Sections">
-<button data-tab="slate" class="active">This week's slate</button><button data-tab="mvm">Model vs market</button><button data-tab="teams">Power ratings</button><button data-tab="players">Player intelligence</button><button data-tab="lab">Model Lab</button><button data-tab="history">History</button><button data-tab="performance">Model performance</button><button data-tab="data">Data center</button>
+<button data-tab="slate" class="active">This week's slate</button><button data-tab="mvm">Model vs market</button><button data-tab="teams">Power ratings</button><button data-tab="players">Player intelligence</button><button data-tab="avail">Rosters &amp; injuries</button><button data-tab="lab">Model Lab</button><button data-tab="history">History</button><button data-tab="performance">Model performance</button><button data-tab="data">Data center</button>
 </nav>
 
 <section id="slate">
@@ -105,6 +105,18 @@ button.active,button[aria-pressed=true]{background:var(--accent);color:#0b1523;f
 <div class="panel"><h2>Receivers · separation and YAC over expected</h2><p class="muted">Next Gen Stats, 30+ targets.</p>
 <div class="controls"><input id="wrQ" placeholder="Search player or team" aria-label="Search receivers"></div>
 <div class="scroll" style="max-height:560px"><table><thead><tr><th>Player</th><th class="l">Team</th><th class="l">Pos</th><th>Targets</th><th>Rec</th><th>Yards</th><th>Separation</th><th>Cushion</th><th>YAC over exp.</th><th>Air-yard share</th></tr></thead><tbody id="wrBody"></tbody></table></div></div>
+</section>
+
+<section id="avail" hidden>
+<div class="panel"><div class="sectionhead"><h2>Rosters &amp; injuries · <span id="avTitle"></span></h2><span class="muted" id="avStamp"></span></div>
+<div id="avKpis" class="statgrid"></div>
+<p class="muted" id="avNote"></p>
+<div class="controls"><label class="muted">Sort <select id="avSort"><option value="exp">Expected snaps lost</option><option value="starters">Starters on report</option><option value="team">Team</option><option value="ir">Reserve/IR count</option></select></label></div>
+<div class="scroll"><table class="stack"><thead><tr><th class="l">Team</th><th class="l">Next game</th><th>Active</th><th>Reserve/IR</th><th>Practice squad</th><th>On report</th><th>Starters on report</th><th>Out / Q</th><th>Expected snaps lost · off</th><th>· def</th><th>· OL</th><th class="l">QB</th><th class="l">Roster moves</th></tr></thead><tbody id="avBody"></tbody></table></div>
+<p class="muted">Expected snaps lost adds up each listed non-QB player's usual snap share times his chance of missing the game, from 2016–2025 history (table below). 1.0 is roughly one full-time starter. Model E itself still counts only regulars listed Out or Doubtful; this view is for keeping injuries in mind and is not in the forecasts.</p></div>
+<div class="panel"><div class="sectionhead"><h2>Team detail · <span id="avTeamName"></span></h2><label class="muted">Team <select id="avTeam" aria-label="Team"></select></label></div><div id="avDetail"></div></div>
+<div class="panel"><h2>How often listed players actually play</h2><div class="scroll"><table><thead><tr><th class="l">Game status</th><th>Did not practice</th><th>Limited</th><th>Full</th><th>Any</th></tr></thead><tbody id="rateBody"></tbody></table></div><p class="muted" id="rateNote"></p></div>
+<div class="panel"><h2>Does injury load add anything beyond the market?</h2><div class="scroll"><table><thead><tr><th class="l">Injury measure</th><th>Average per team</th><th>Predicts winners alone</th><th>On top of the moneyline</th><th>Against the spread (pts per 1.0)</th></tr></thead><tbody id="btBody"></tbody></table></div><p class="muted" id="btNote"></p></div>
 </section>
 
 <section id="lab" hidden><div class="panel">
@@ -139,7 +151,7 @@ button.active,button[aria-pressed=true]{background:var(--accent);color:#0b1523;f
 <h2>Data coverage and method</h2>
 <div id="method"></div>
 <h3>Sources</h3>
-<p><a href="https://github.com/nflverse/nflverse-data/releases">nflverse data releases</a> (play-by-play 2012–2026, schedules with closing lines, injuries, snap counts, rosters, depth charts) · <a href="https://nextgenstats.nfl.com/">NFL Next Gen Stats</a> (via nflverse) · <a href="https://www.espn.com/nfl/">ESPN</a> not yet used</p>
+<p><a href="https://github.com/nflverse/nflverse-data/releases">nflverse data releases</a> (play-by-play 2012–2026, schedules with closing lines, injury and practice reports, snap counts, weekly rosters, daily depth charts) · <a href="https://nextgenstats.nfl.com/">NFL Next Gen Stats</a> (via nflverse) · <a href="https://www.espn.com/nfl/">ESPN</a> not yet used</p>
 <h3>Known gaps</h3>
 <ul id="gaps"></ul>
 </div></section>
@@ -157,6 +169,8 @@ const sgn=(x,d=1)=>x==null?'—':(x>0?'+':'')+(+x).toFixed(d);
 const badge=(t,c='')=>`<span class="badge ${c}" style="background:${COL[t]||'#334'}">${esc(t)}</span>`;
 const fmtTime=(d,t)=>{const dt=new Date(d+'T12:00:00');return dt.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+(t?' · '+t+' ET':'')};
 let D, week, sel;
+let AV=null;
+fetch('availability.json').then(r=>r.ok?r.json():null).then(a=>{AV=a;if(D)renderAvail()}).catch(()=>{});
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;init()}).catch(e=>{$('stamp').textContent='Could not load data.json: '+e.message});
 
 function init(){
@@ -178,7 +192,8 @@ function init(){
   week=wks[0][1]; $('weekSel').addEventListener('change',e=>{week=+e.target.value;sel=null;renderSlate()});
   document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.tab)));
   addEventListener('hashchange',()=>show(location.hash.slice(1)||'slate',false));
-  renderSlate(); renderTeams(); renderPlayers(); renderHistory(); renderPerf(); renderData();
+  renderSlate(); renderTeams(); renderPlayers(); renderAvail();
+  $('avSort').addEventListener('change',renderAvail); $('avTeam').addEventListener('change',renderAvTeam); renderHistory(); renderPerf(); renderData();
   $('teamSort').addEventListener('change',renderTeams);
   $('qbQ').addEventListener('input',renderPlayers);$('wrQ').addEventListener('input',renderPlayers);
   $('histQ').addEventListener('input',renderHistory);$('histSeason').addEventListener('change',renderHistory);
@@ -186,7 +201,7 @@ function init(){
   if(location.hash) show(location.hash.slice(1),false);
   addEventListener('claude:export',e=>e.detail.setRows('#labBody',D.slate.map(g=>({Game:`${g.away} at ${g.home}`,Week:g.week,'Kickoff ET':g.date+' '+g.time,'E home':g.E,A:g.A,B:g.B,C:g.C,D:g.D,Market:g.mkt,'Proj score':`${g.away} ${g.ap} – ${g.home} ${g.hp}`}))));
 }
-function show(t,push=true){if(!$(t))t='slate';document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));['slate','mvm','teams','players','lab','history','performance','data'].forEach(s=>$(s).hidden=s!==t);if(push)history.replaceState(null,'','#'+t)}
+function show(t,push=true){if(!$(t))t='slate';document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));['slate','mvm','teams','players','avail','lab','history','performance','data'].forEach(s=>$(s).hidden=s!==t);if(push)history.replaceState(null,'','#'+t)}
 const games=()=>D.slate.filter(g=>g.week===week);
 const fav=g=>g.E>=.5?{t:g.home,p:g.E,o:g.away,home:1}:{t:g.away,p:1-g.E,o:g.home,home:0};
 
@@ -225,7 +240,8 @@ function renderDetail(g,tab){
     body=`<div class="statgrid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${card(g.away,g.qb_a,g.qbr_a,g.qbchg_a)}${card(g.home,g.qb_h,g.qbr_h,g.qbchg_h)}</div><p class="muted">Rule: last game's starter, unless the injury report lists him Out or Doubtful, then the team's most-used other QB. It matched the actual starter in ${pct(D.qb_rule_acc)} of team-games since 2013. If a team announces a different starter, the market will move and this forecast will not.</p>`;
   } else if(tab==='inj'){
     const list=(t,s,o,dd)=>`<div class="tile"><span class="muted">${esc(t)} · regulars Out/Doubtful</span><div style="margin-top:6px">${s?esc(s).split('; ').map(x=>`<span class="pill alert" style="margin:2px">${x}</span>`).join(''):'<span class="muted">None listed</span>'}</div><div class="muted" style="margin-top:6px">Lost snap share: offense ${n(o,2)} · defense ${n(dd,2)}</div></div>`;
-    body=`<div class="statgrid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${list(g.away,g.inj_a,g.inj_off_a,g.inj_def_a)}${list(g.home,g.inj_h,g.inj_off_h,g.inj_def_h)}</div><p class="muted">Regulars are players averaging 50%+ of snaps over the team's last 3 games. ${g.week>D.inj_week?`No Week ${g.week} injury report yet.`:`Week ${D.inj_week} report: statuses are final only after the last practice report.`}</p>`;
+    body=`<div class="statgrid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${list(g.away,g.inj_a,g.inj_off_a,g.inj_def_a)}${list(g.home,g.inj_h,g.inj_off_h,g.inj_def_h)}</div><p class="muted">Model E counts regulars (50%+ of snaps over the team's last 3 games) listed Out or Doubtful. ${g.week>D.inj_week?`No Week ${g.week} injury report yet.`:`Week ${D.inj_week} report: statuses are final only after the last practice report.`}</p>`;
+    if(AV&&AV.inj_week===g.week) body+=`<h3>Full report, with chance to play</h3>${[g.away,g.home].map(t=>avTable(t,8)).join('')}<p class="muted">From the latest practice report (${esc(AV.stamp)}). Not used by model E; see the Rosters &amp; injuries tab.</p>`;
   } else {
     const c=[['Rest',`${esc(g.away)} ${g.rest_a??'—'} days · ${esc(g.home)} ${g.rest_h??'—'} days`],['Away travel',`${g.travel.toLocaleString()} km${g.tz?` · ${Math.abs(g.tz)} time zone${Math.abs(g.tz)>1?'s':''}`:''}`],['Venue',`${esc(g.stadium)}${g.neutral?' (neutral)':''}`],['Roof / surface',`${esc(g.roof||'—')} · ${esc(g.surface||'—')}`],['Division game',g.div?'Yes':'No'],['Kickoff',fmtTime(g.date,g.time)],['Moneylines',`${esc(g.away)} ${g.away_ml>0?'+':''}${g.away_ml??'—'} · ${esc(g.home)} ${g.home_ml>0?'+':''}${g.home_ml??'—'}`],['Sub-model D (context only)',`${esc(g.home)} ${pct(g.D)}`]];
     body=`<div class="statgrid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${c.map(x=>`<div class="tile"><span class="muted">${x[0]}</span><strong style="font-size:17px">${x[1]}</strong></div>`).join('')}</div>`;
@@ -280,6 +296,47 @@ function renderPerf(){
   const co=Object.entries(ev.coefs.E).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])),cm=Math.max(...co.map(c=>Math.abs(c[1])));
   const lab={hfa:'Home field',elo_d:'Elo difference',ptsnet_d:'Points margin form',tom_d:'Turnover margin',wp_d:'Win %',off_epa_d:'Offense EPA',def_epa_d:'Defense EPA allowed',sr_net_d:'Success rate (net)',to_net_d:'Turnover rate (net)',st_d:'Special teams',pass_mu_d:'Pass matchup',rush_mu_d:'Run matchup',sack_mu_d:'Sack matchup',expl_mu_d:'Explosive matchup',qb_d:'QB rating',rest_d:'Rest days',travel_a_k:'Away travel',tz_a_abs:'Time zones crossed',div:'Division game',cold:'Cold',windy:'Wind',inj_off_d:'Offense injuries',inj_def_d:'Defense injuries',inj_ol_d:'OL injuries',inj_pr_d:'Pass-rush injuries',qbchg_d:'QB change'};
   $('coefBars').innerHTML=co.map(([k,v])=>`<span>${esc(lab[k]||k)}</span><span class="track"><span class="mid"></span><i style="${v>=0?`left:50%;width:${v/cm*50}%`:`right:50%;width:${-v/cm*50}%`};background:${v>=0?'var(--accent)':'var(--bad)'}"></i></span><span style="text-align:right">${sgn(v,3)}</span>`).join('');
+}
+
+const PR={DNP:'Did not practice',LP:'Limited',FP:'Full',NA:'—'};
+const playCls=p=>p<.35?'bad':p<.8?'warn':'good';
+function avTable(t,limit){
+  const ps=AV.players.filter(p=>p.team===t), tm=AV.teams.find(x=>x.team===t);
+  if(!ps.length) return `<p class="muted">${esc(t)}: ${tm&&tm.report?'nobody listed.':`no Week ${AV.inj_week} report filed yet.`}</p>`;
+  const rows=(limit?ps.slice(0,limit):ps);
+  return `<div class="scroll"><table class="stack"><thead><tr><th class="l">${badge(t)} Player</th><th class="l">Pos</th><th class="l">Starter</th><th>Usual snaps</th><th class="l">Practice</th><th class="l">Game status</th><th class="l">Injury</th><th>Chance to play</th><th class="l">Next up</th></tr></thead><tbody>${rows.map(p=>`<tr><td class="l"><strong>${esc(p.name)}</strong></td><td class="l">${esc(p.pos)}</td><td class="l">${p.starter?'<span class="pill on">Starter</span>':''}</td><td>${p.off_share||p.def_share?pct(Math.max(p.off_share,p.def_share)):'—'}</td><td class="l">${PR[p.practice]||'—'}</td><td class="l">${p.status?`<span class="pill ${p.status==='Questionable'?'':'alert'}">${esc(p.status)}</span>`:'<span class="muted">'+(tm&&tm.finals?'No designation':'Not set yet')+'</span>'}</td><td class="l">${esc(p.injury||'—')}</td><td class="${playCls(p.p_play)}"><strong>${pct(p.p_play)}</strong></td><td class="l">${esc(p.backup||'—')}</td></tr>`).join('')}</tbody></table></div>${limit&&ps.length>limit?`<p class="muted">${ps.length-limit} more on the ${esc(t)} report.</p>`:''}`;
+}
+function renderAvail(){
+  if(!AV){$('avTitle').textContent='not loaded';$('avNote').textContent='availability.json is missing. Run pipeline/availability.py.';return}
+  const T=AV.teams;
+  $('avTitle').textContent=`Week ${AV.inj_week}`;
+  $('avStamp').textContent=`Pulled ${AV.stamp} · depth charts ${AV.depth_chart_snapshot.replace('T',' ').replace('Z',' UTC')}`;
+  const fin=T.filter(t=>t.finals).length, st=AV.players.filter(p=>p.starter&&p.p_play<.8).length;
+  $('avKpis').innerHTML=[['Teams with a report',`${AV.teams_reported} of 32`,`${fin} with final game statuses`],['Players listed',AV.players.length,'non-QB and QB'],['Starters at risk',st,'chance to play under 80%'],['Roster week',AV.roster_week,'moves compared with each team\'s previous week']].map(x=>`<div class="tile"><span class="muted">${x[0]}</span><strong>${esc(x[1])}</strong><span class="muted">${esc(x[2])}</span></div>`).join('');
+  $('avNote').textContent=fin<AV.teams_reported?`Most teams have only midweek practice reports so far. Game statuses (Out, Doubtful, Questionable) come with the final report, usually Friday, or two days before a Thursday/Saturday game. Until then, chance to play uses practice participation alone.`:'Final game statuses are in for every team that has reported.';
+  const k=$('avSort').value;
+  const ts=[...T].sort((a,b)=>k==='team'?a.team.localeCompare(b.team):k==='starters'?b.starters_listed-a.starters_listed:k==='ir'?b.ir-a.ir:(b.exp_off+b.exp_def)-(a.exp_off+a.exp_def));
+  const qbtxt=t=>t.qb.length?t.qb.map(q=>`<span class="${playCls(q.p_play)}">${esc(q.name)} ${q.status?esc(q.status):PR[q.practice]} (${pct(q.p_play)})</span>`).join('<br>'):'<span class="muted">Not listed</span>';
+  $('avBody').innerHTML=ts.map(t=>`<tr><td class="l"><span class="tm">${badge(t.team)}${esc(t.team)}</span></td><td class="l">${t.opp?`${t.home?'vs':'at'} ${esc(t.opp)} <span class="muted">${esc(t.date||'')}</span>${t.played?' <span class="muted">(played)</span>':''}`:'<span class="muted">Bye</span>'}</td><td>${t.active}</td><td>${t.ir}</td><td>${t.ps}</td><td>${t.report?t.listed:'<span class="muted">none yet</span>'}</td><td>${t.starters_listed}</td><td>${t.out} / ${t.q}</td><td class="${t.exp_off>=1?'bad':''}">${n(t.exp_off,2)}</td><td class="${t.exp_def>=1?'bad':''}">${n(t.exp_def,2)}</td><td>${n(t.exp_ol,2)}</td><td class="l">${qbtxt(t)}</td><td class="l">${t.moves.length?t.moves.slice(0,3).map(m=>`${esc(m.name)} <span class="muted">${esc(m.move)}</span>`).join('<br>')+(t.moves.length>3?`<br><span class="muted">+${t.moves.length-3} more</span>`:''):'<span class="muted">None</span>'}</td></tr>`).join('');
+  if(!$('avTeam').options.length){$('avTeam').innerHTML=[...T].sort((a,b)=>a.team.localeCompare(b.team)).map(t=>`<option>${esc(t.team)}</option>`).join('');$('avTeam').value=ts[0].team}
+  renderAvTeam();
+  const R={};AV.rates.forEach(r=>{(R[r.game_status]??={})[r.practice]=r});
+  const c=(s,p)=>R[s]&&R[s][p]?`${pct(R[s][p].p_play)} <span class="muted">(${R[s][p].n.toLocaleString()})</span>`:'—';
+  $('rateBody').innerHTML=[['Out','Out'],['Doubtful','Doubtful'],['Questionable','Questionable'],['None','No designation'],['Pending','Midweek, status not set yet']].map(([s,l])=>`<tr><td class="l"><strong>${l}</strong></td><td>${c(s,'DNP')}</td><td>${c(s,'LP')}</td><td>${c(s,'FP')}</td><td>${s==='Pending'?'—':c(s,'ANY')}</td></tr>`).join('');
+  $('rateNote').textContent=`Share of players on the final report who logged at least one snap, regular seasons ${AV.rates[0].seasons}; player-weeks in brackets. Practice is the last report of the week, so midweek chances are provisional. Rest days and other non-injury absences are set to 95%.`;
+  const B=AV.backtest;
+  if(B){$('btBody').innerHTML=B.tests.map(r=>`<tr><td class="l"><strong>${esc(r.label)}</strong></td><td>${n(r.mean_team_load,2)}</td><td>${r.alone_p<.01?'<span class="good">Yes</span>':'Weak'} <span class="muted">p ${r.alone_p}</span></td><td>${r.with_market_p<.05?'<span class="good">Yes</span>':'No'} <span class="muted">p ${r.with_market_p}</span></td><td>${sgn(r.ats_pts,2)} <span class="muted">p ${r.ats_p}</span></td></tr>`).join('');
+  $('btNote').textContent=`${B.games.toLocaleString()} regular-season games, ${B.seasons}. Injury load clearly predicts winners on its own, but the closing moneyline already prices it in. Against the spread, each 1.0 of expected snaps lost (home minus away) is worth about a third of a point, borderline significant. The expected-loss measure is a little stronger than the Out/Doubtful count model E uses, so it is a candidate to swap in at the next refit, not a change to this season's frozen forecasts.`;}
+}
+function renderAvTeam(){
+  const t=$('avTeam').value, tm=AV.teams.find(x=>x.team===t);
+  $('avTeamName').innerHTML=`${badge(t)} ${esc(t)}`;
+  const dep=s=>tm.depth.filter(d=>d.side===s).map(d=>`<span class="pill" style="margin:2px">${esc(d.pos)} ${esc(d.name)}</span>`).join('');
+  const hurt=new Set(AV.players.filter(p=>p.team===t&&p.p_play<.8).map(p=>p.name));
+  $('avDetail').innerHTML=`${avTable(t,0)}
+  <h3>Roster moves since Week ${tm.moves_since}</h3>${tm.moves.length?`<ul>${tm.moves.map(m=>`<li>${esc(m.name)} <span class="muted">(${esc(m.pos)})</span> · ${esc(m.move)}</li>`).join('')}</ul>`:'<p class="muted">None.</p>'}
+  <h3>Depth chart starters</h3><p class="muted">Offense</p><div>${dep('offense')}</div><p class="muted">Defense</p><div>${dep('defense')}</div><p class="muted">Special teams</p><div>${dep('special')}</div>
+  <p class="muted">Roster: ${tm.active} active · ${tm.ir} reserve/IR · ${tm.ps} practice squad. ${hurt.size?`Starters or listed players under 80% to play: ${esc([...hurt].join(', '))}.`:''}</p>`;
 }
 function renderData(){
   const ev=D.eval;
