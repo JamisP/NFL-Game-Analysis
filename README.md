@@ -20,6 +20,14 @@ python pipeline/features.py DATA
 python pipeline/model.py DATA OUT
 python pipeline/export.py DATA OUT locks   # writes OUT/dashboard.json -> copy to site/data.json
 ```
+## Dashboard (Beta layout, Dec 2026)
+`site/index.html` is the Beta layout of the dashboard:
+- **Today:** each game's win chance with the three things pushing the model hardest, a scorecard of forecasts locked before kickoff against the betting market, quarterback scenarios (what happens if a listed QB sits), and a test of which factors really help.
+- **Game page** (`#game-<id>`): a one-paragraph verdict and the top 3 reasons, the other side's case, then the detailed tabs.
+- **How the model works** (`#how-<tab>`): every accuracy, method and data tab from v1.0.
+
+It is built from the files in `site/beta/` (`python3 site/beta/build.py`) and still reads `site/data.json` and `site/availability.json`, so a data refresh only needs to replace those files.
+
 ## Rosters and injury reports
 ```
 python pipeline/play_rates.py DATA            # once a season: how often listed players play, by status + practice (2016-2025)

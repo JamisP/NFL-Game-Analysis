@@ -1,0 +1,137 @@
+<body>
+<header>
+<div class="eyebrow">Sports predictions / NFL</div>
+<h1>NFL Game Intelligence<span class="tag">Beta</span></h1>
+<div class="chips" id="chips"><span class="chip">Loading model data…</span></div>
+</header>
+<main>
+<nav class="nav" aria-label="Sections">
+<button data-tab="today" class="active">Today</button><button data-tab="teams">Power ratings</button><button data-tab="players">Players</button><button data-tab="avail">Injuries</button><button data-tab="how" class="how">How the model works</button>
+</nav>
+
+<section id="today">
+<div class="sectionhead"><h2 id="slateTitle">This week</h2><label class="muted">Week <select id="weekSel" aria-label="Week"></select></label></div>
+<div class="two">
+<div class="panel"><h2>This week at a glance</h2><ul class="glance" id="glance"></ul></div>
+<div class="panel"><div class="sectionhead"><h2>Scorecard against the betting market</h2><button class="link" data-go="how:score">Full scorecard</button></div><div id="score"></div></div>
+</div>
+<div class="sectionhead" style="margin-top:22px"><h2>Games, with why the model leans</h2><label class="muted">Sort <select id="sortSel" aria-label="Sort games"><option value="time">Kickoff time</option><option value="conf">Most confident first</option><option value="gap">Biggest gap with the market</option></select></label></div>
+<p class="muted" style="margin:0">Each card shows our model's win chance and the three inputs pushing it hardest. Tap a game for the full verdict.</p>
+<div class="cards" id="cards"></div>
+<div class="two" style="margin-top:6px">
+<div class="panel"><div class="sectionhead"><h2>Starter scenarios</h2><span class="muted">If the quarterback changes</span></div><div id="starters"></div><p class="muted" style="margin:8px 0 0">Approximate: re-runs our model with only the quarterback rating swapped for the backup's. * No 2026 rating for this backup yet, so a replacement-level rating is used. A late starter change also moves the betting line.</p></div>
+<div class="panel"><div class="sectionhead"><h2>Which factors really help</h2><button class="link" data-go="how:perf">Full test</button></div><p class="muted" style="margin:0 0 10px">How much each factor, on its own, improves forecasts over just knowing who is at home. Tested on 491 games from 2025–26 that the model never saw.</p><div id="factors"></div></div>
+</div>
+</section>
+
+<section id="game" hidden>
+<button class="back" id="backBtn">← All games</button>
+<div id="gameBody"></div>
+</section>
+
+<section id="teams" hidden><div class="panel">
+<h2>Power ratings · all 32 teams</h2>
+<p class="muted">Opponent-adjusted <abbr title="Expected points added: how much each play changes a team's expected score">EPA</abbr> per play, exponentially weighted (recent games count more; last season carries in at 75%). Ranks run 1 = best. Elo uses margin of victory.</p>
+<div class="controls"><label class="muted">Sort <select id="teamSort"><option value="net_epa">Net EPA/play</option><option value="elo">Elo</option><option value="off_epa">Offense EPA</option><option value="def_epa">Defense EPA</option><option value="qb_rating">QB rating</option></select></label></div>
+<div class="scroll"><table><thead><tr><th>Team</th><th>Net EPA</th><th>Off EPA (rk)</th><th>Def EPA (rk)</th><th>Pass off (rk)</th><th>Pass def (rk)</th><th>Rush off (rk)</th><th>Rush def (rk)</th><th>Sacks allowed (rk)</th><th>Sack rate (rk)</th><th>Spec. teams (rk)</th><th>Elo</th><th class="l">Last QB</th><th>QB rating</th></tr></thead><tbody id="teamBody"></tbody></table></div>
+</div></section>
+
+<section id="players" hidden>
+<div class="panel"><h2>Quarterbacks · 2026</h2><p class="muted">Rating is the model's QB input: EPA per dropback, career-weighted and shrunk toward a replacement-level prior. Time to throw, aggressiveness (tight-window rate) and intended air yards come from NFL Next Gen Stats.</p>
+<div class="controls"><input id="qbQ" placeholder="Search QB or team" aria-label="Search quarterbacks"></div>
+<div class="scroll"><table><thead><tr><th>QB</th><th class="l">Team</th><th>Games</th><th>Dropbacks</th><th>Model rating</th><th>EPA/dropback</th><th>CPOE</th><th>Sack %</th><th>Turnover %</th><th>Time to throw</th><th>Aggressive %</th><th>Intended air yds</th></tr></thead><tbody id="qbBody"></tbody></table></div></div>
+<div class="panel"><h2>Running backs · rushing yards over expected</h2><p class="muted">Next Gen Stats, 60+ carries. RYOE/att credits the runner beyond what blocking and defenders in the box predicted.</p>
+<div class="scroll"><table><thead><tr><th>Player</th><th class="l">Team</th><th>Carries</th><th>Yards</th><th>Yds/carry</th><th>RYOE/att</th><th>8+ box %</th><th>Efficiency</th></tr></thead><tbody id="rbBody"></tbody></table></div></div>
+<div class="panel"><h2>Receivers · separation and YAC over expected</h2><p class="muted">Next Gen Stats, 30+ targets.</p>
+<div class="controls"><input id="wrQ" placeholder="Search player or team" aria-label="Search receivers"></div>
+<div class="scroll" style="max-height:560px"><table><thead><tr><th>Player</th><th class="l">Team</th><th class="l">Pos</th><th>Targets</th><th>Rec</th><th>Yards</th><th>Separation</th><th>Cushion</th><th>YAC over exp.</th><th>Air-yard share</th></tr></thead><tbody id="wrBody"></tbody></table></div></div>
+</section>
+
+<section id="avail" hidden>
+<div class="panel"><div class="sectionhead"><h2>Rosters &amp; injuries · <span id="avTitle"></span></h2><span class="muted" id="avStamp"></span></div>
+<div id="avKpis" class="statgrid"></div>
+<p class="muted" id="avNote"></p>
+<div class="controls"><label class="muted">Sort <select id="avSort"><option value="exp">Expected snaps lost</option><option value="starters">Starters on report</option><option value="team">Team</option><option value="ir">Reserve/IR count</option></select></label></div>
+<div class="scroll"><table class="stack"><thead><tr><th class="l">Team</th><th class="l">Next game</th><th>Active</th><th>Reserve/IR</th><th>Practice squad</th><th>On report</th><th>Starters on report</th><th>Out / Q</th><th>Expected snaps lost · off</th><th>· def</th><th>· OL</th><th class="l">QB</th><th class="l">Roster moves</th></tr></thead><tbody id="avBody"></tbody></table></div>
+<p class="muted">Expected snaps lost adds up each listed non-QB player's usual snap share times his chance of missing the game, from 2016–2025 history (table below). 1.0 is roughly one full-time starter. Our model itself still counts only regulars listed Out or Doubtful; this view is for keeping injuries in mind and is not in the forecasts.</p></div>
+<div class="panel"><div class="sectionhead"><h2>Team detail · <span id="avTeamName"></span></h2><label class="muted">Team <select id="avTeam" aria-label="Team"></select></label></div><div id="avDetail"></div></div>
+<div class="panel"><h2>How often listed players actually play</h2><div class="scroll"><table><thead><tr><th class="l">Game status</th><th>Did not practice</th><th>Limited</th><th>Full</th><th>Any</th></tr></thead><tbody id="rateBody"></tbody></table></div><p class="muted" id="rateNote"></p></div>
+<div class="panel"><h2>Does injury load add anything beyond the market?</h2><div class="scroll"><table><thead><tr><th class="l">Injury measure</th><th>Average per team</th><th>Predicts winners alone</th><th>On top of the moneyline</th><th>Against the spread (pts per 1.0)</th></tr></thead><tbody id="btBody"></tbody></table></div><p class="muted" id="btNote"></p></div>
+</section>
+
+<section id="how" hidden>
+<div class="panel"><h2>How the model works</h2>
+<p style="margin:0 0 6px">Our main forecast (called model E below) blends four smaller models: A uses results, B efficiency, C matchups and the quarterback, D only schedule and context. It was trained on 2013–2024 and then frozen, so every game since is a fair test. These pages hold the full accuracy record and method.</p>
+<details><summary class="muted" style="cursor:pointer">Words used on these pages</summary>
+<dl class="gloss">
+<dt>Accuracy score (Brier)</dt><dd>Average squared miss of the win chance: 0.25 is a coin flip, lower is better.</dd>
+<dt>Log loss</dt><dd>Another accuracy score that punishes confident misses harder. Lower is better.</dd>
+<dt>Betting market (no-vig)</dt><dd>The sportsbook moneyline turned into a fair win chance by removing the bookmaker's margin.</dd>
+<dt>Holdout / test games</dt><dd>Games the model never saw while it was being built.</dd>
+<dt>95% range</dt><dd>The margin of error. If it includes zero, the model and the market are too close to call.</dd>
+<dt>EPA</dt><dd>Expected points added: how much each play changes a team's expected score.</dd>
+<dt>Paper bets</dt><dd>Practice bets tracked on paper to test the model; no money is placed.</dd>
+</dl></details>
+</div>
+<div class="tabs" id="howTabs"><button data-how="score" class="active">Scorecard</button><button data-how="mvm">This week vs the market</button><button data-how="lab">Every sub-model</button><button data-how="history">Past games</button><button data-how="perf">Factor tests &amp; calibration</button><button data-how="data">Data &amp; method</button></div>
+
+<div data-hp="score">
+<section class="panel" aria-labelledby="recTitle">
+<div class="sectionhead"><h2 id="recTitle">Standing records</h2><span class="muted" id="recSub"></span></div>
+<div id="kpis" class="grid"></div>
+<div class="scroll"><table><thead><tr><th>Model</th><th>2026 record</th><th>Win %</th><th>Last 4 weeks</th><th>Last week</th><th>2026 Brier</th><th>2025 record</th><th>2025 Brier</th></tr></thead><tbody id="recBody"></tbody></table></div>
+<p class="muted" id="recNote" style="margin:8px 0 0"></p>
+</section>
+<section class="panel" aria-labelledby="mtTitle">
+<div class="sectionhead"><h2 id="mtTitle">Models vs the sportsbook market</h2><span class="muted">Test games: every 2025 and 2026 game, model frozen before 2025</span></div>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Picks right</th><th>Brier</th><th>Brier gap (model − market)</th><th>Log loss</th><th>When they disagree (model right)</th></tr></thead><tbody id="mtBody"></tbody></table></div>
+<p class="muted" style="margin:8px 0 0">Lower Brier and log loss are better; a negative gap means the model beat the market. The market is the no-vig moneyline from nflverse's schedule file, which is close to the closing line, the toughest public benchmark there is. The 95% range comes from resampling games; while it sits above zero the market is genuinely better.</p>
+</section>
+</div>
+
+<div data-hp="mvm" hidden><div class="panel">
+<div class="sectionhead"><h2>Model vs market · biggest gaps first</h2><span class="muted" id="mvmWeek"></span></div>
+<p class="muted">Ranked by how far our model sits from the no-vig moneyline. A large gap means the two disagree, usually because the market knows something the model can't see yet (a QB announcement, late injury news). It is not a betting recommendation: over the test games, flat bets on 3+ point gaps lost money.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Game</th><th>Our model (home)</th><th>Market (home)</th><th>Gap</th><th>Model margin</th><th>Spread</th><th class="l">Model leans</th></tr></thead><tbody id="mvmBody"></tbody></table></div>
+</div></div>
+
+<div data-hp="lab" hidden><div class="panel">
+<h2>Model Lab · every sub-model</h2>
+<p class="muted">All columns are home-win probabilities. A traditional (Elo, points, turnovers), B efficiency (opponent-adjusted EPA, success rate, special teams), C matchups (pass offense vs pass defense, pass rush vs protection, explosives, expected starting QB), D context only (rest, travel, time zones, weather, injuries, QB changes; it knows nothing about team strength, so it sits near 50%). E combines every input in one model and is the forecast shown everywhere else.</p>
+<div class="controls"><button id="copyLab">Copy forecast CSV</button><span class="muted" id="copyMsg" role="status"></span></div>
+<div class="scroll"><table><thead><tr><th>Game</th><th>Kickoff (ET)</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E (main)</th><th>Elo</th><th>Market</th><th>Proj. score</th></tr></thead><tbody id="labBody"></tbody></table></div>
+</div></div>
+
+<div data-hp="history" hidden><div class="panel">
+<h2>Test games · 2025 and 2026</h2>
+<p class="muted">Predictions from the model frozen at the end of 2024, using only information available before each kickoff. These are not timestamped pregame locks; live locks start with Week 15 of 2026.</p>
+<div class="controls"><input id="histQ" placeholder="Filter team, week or date" aria-label="Filter history"><select id="histSeason" aria-label="Season"><option value="">Both seasons</option><option>2026</option><option>2025</option></select></div>
+<div class="scroll" style="max-height:560px"><table class="stack"><thead><tr><th>Date</th><th class="l">Game</th><th>Final</th><th>Model E (home)</th><th>Market (home)</th><th class="l">E pick</th><th class="l">Market pick</th></tr></thead><tbody id="histBody"></tbody></table></div>
+<p class="muted" id="histCount"></p>
+</div></div>
+
+<div data-hp="perf" hidden>
+<div class="panel"><h2>Does each input earn its place?</h2>
+<p class="muted">Your framework ranked inputs by expected importance. This test measures them: "alone" is how much each input improves on home field only in the 2025–26 test games (Brier points × 1000); "drop" is how much worse model E gets without it. Inputs overlap heavily, so most drop costs are small.</p>
+<div class="scroll"><table><thead><tr><th>Input</th><th>Your priority (0–10)</th><th>Predictive value alone</th><th></th><th>Cost of dropping it from E</th></tr></thead><tbody id="facBody"></tbody></table></div>
+<p class="muted" id="facNote"></p></div>
+<div class="panel"><h2>Season by season</h2><div class="scroll"><table><thead><tr><th>Season</th><th>Games</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>Market</th></tr></thead><tbody id="seasBody"></tbody></table></div><p class="muted">Cells show accuracy and Brier score. Validation seasons 2023–24 used to choose regularisation are listed separately below.</p>
+<div class="scroll"><table><thead><tr><th>Validation 2023–24 (trained on 2013–22)</th><th>Games</th><th>Accuracy</th><th>Brier</th></tr></thead><tbody id="valBody"></tbody></table></div></div>
+<div class="panel"><h2>Calibration · model E</h2><p class="muted">When the model says a team wins 70% of the time, do they? Each row compares the predicted chance with how often the favorite actually won.</p><div class="scroll"><table><thead><tr><th>Favorite's chance</th><th>Games</th><th>Predicted</th><th>Actually won</th></tr></thead><tbody id="calBody"></tbody></table></div></div>
+<div class="panel"><h2>Against the spread and paper bets</h2><div class="scroll"><table><thead><tr><th>Model margin differs from spread by</th><th>Games</th><th>Record ATS</th><th>Cover %</th></tr></thead><tbody id="atsBody"></tbody></table></div>
+<p id="betLine"></p><p class="muted">52.4% is break-even at standard −110 pricing. Paper bets put $1 on any side model E rates 3+ points above the no-vig market, at the listed moneyline.</p></div>
+<div class="panel"><h2>Model E weights</h2><p class="muted">Standardised logistic coefficients (positive favours the home side when the home team is better on that input).</p><div id="coefBars" class="why"></div></div>
+</div>
+
+<div data-hp="data" hidden><div class="panel">
+<h2>Data coverage and method</h2>
+<div id="method"></div>
+<h3>Sources</h3>
+<p><a href="https://github.com/nflverse/nflverse-data/releases">nflverse data releases</a> (play-by-play 2012–2026, schedules with closing lines, injury and practice reports, snap counts, weekly rosters, daily depth charts) · <a href="https://nextgenstats.nfl.com/">NFL Next Gen Stats</a> (via nflverse) · <a href="https://www.espn.com/nfl/">ESPN</a> not yet used</p>
+<h3>Known gaps</h3>
+<ul id="gaps"></ul>
+</div></div>
+</section>
+
+<footer>NFL Game Intelligence Beta · Research model built on free nflverse data · Not betting advice</footer>
+</main>
