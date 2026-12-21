@@ -12,6 +12,7 @@ NFL game prediction model and dashboard, the football counterpart of [NHL-Daily-
 The coefficients were fit on 2013–2024 and then frozen. The 2025–26 holdout (491 games) gives Brier 0.218 for E against 0.210 for the no-vig closing market.
 
 ## Run
+The simplest way is the standalone refresh: `python refresh/run_daily.py` (see [refresh/README.md](refresh/README.md)). The individual steps:
 ```
 pip install pandas pyarrow scikit-learn
 # download nflverse files into DATA (pbp_YYYY, games.csv, injuries_YYYY, snap_counts_YYYY, ngs_*, roster_2026, stats/depth files)

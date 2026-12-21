@@ -8,7 +8,7 @@ now = dt.datetime.now(dt.timezone.utc)
 stamp = now.strftime('%Y-%m-%dT%H:%MZ')
 # ---- reload frozen models for per-game factor breakdown (same code path as model.py) ----
 import importlib.util
-spec = importlib.util.spec_from_file_location('m', '/home/claude/nfl/model.py')
+spec = importlib.util.spec_from_file_location('m', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'model.py'))
 import contextlib, io
 with contextlib.redirect_stdout(io.StringIO()):
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)

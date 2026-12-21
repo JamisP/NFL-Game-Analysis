@@ -1,7 +1,7 @@
 """Walk every game in date order and write pre-game features (only information known before kickoff)."""
 import sys, math, pandas as pd, numpy as np
 from collections import defaultdict, deque
-sys.path.insert(0, '/home/claude/nfl')
+import os as _os; sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 from geo import TEAM_LL, TEAM_TZ, hav, site_ll
 D = sys.argv[1] if len(sys.argv) > 1 else '/tmp/nfldata'
 
