@@ -9,3 +9,5 @@ python experiments/backtest.py DATA experiments/backtest_2026wk15.json
 ```
 
 `qb_known` uses the QB who actually started, taken from play-by-play, so it shows what a lock made with confirmed starters would gain. It is not usable for a lock made before starters are known.
+
+`relock.py` makes the second, near-kickoff lock with confirmed starting QBs (`locks/2026_wk16_final.csv` for week 16). It uses the frozen model E, only adds games that have not kicked off, and never changes an existing row.
