@@ -1,0 +1,2 @@
+game_id,kickoff_et,away,home,E_home,A_home,B_home,C_home,D_home,proj_margin_home,proj_total,qb_home,qb_away,market_home_novig,spread_line,forecast_timestamp_utc,model_version,qb_source
+2026_16_HOU_PHI,2026-12-24 20:15,HOU,PHI,0.3761,0.3474,0.3642,0.3623,0.51,-3.3,42.9,Tanner McKee,C.J. Stroud,0.2827,-6.0,2026-12-24T23:56Z,"NFL v1.0 E (frozen 2013-2024 coefficients), confirmed QBs","McKee: named starter by HC Sirianni (inquirer.com, Dec 22), Milton Out on final report; Stroud: not on final injury report"
