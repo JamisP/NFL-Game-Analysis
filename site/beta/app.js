@@ -45,7 +45,7 @@ function init(){
   document.querySelectorAll('[data-how]').forEach(b=>b.addEventListener('click',()=>{howTab=b.dataset.how;renderHowTab();history.replaceState(null,'','#how-'+howTab)}));
   $('backBtn').addEventListener('click',()=>go('today'));
   addEventListener('hashchange',route);
-  renderScoreTables(); renderToday(); renderTeams(); renderPlayers(); renderAvail();
+  renderScoreTables(); renderToday(); renderBets(); renderTeams(); renderPlayers(); renderAvail();
   $('avSort').addEventListener('change',renderAvail); $('avTeam').addEventListener('change',renderAvTeam); renderHistory(); renderPerf(); renderData();
   $('teamSort').addEventListener('change',renderTeams);
   $('qbQ').addEventListener('input',renderPlayers);$('wrQ').addEventListener('input',renderPlayers);
@@ -65,7 +65,7 @@ function route(){
 }
 function go(v){if(v==='how'){show('how');history.replaceState(null,'','#how-'+howTab)}else{show(v);history.replaceState(null,'','#'+v)}scrollTo({top:0})}
 function show(v){
-  ['today','game','teams','players','avail','how'].forEach(s=>$(s).hidden=s!==v);
+  ['today','game','bets','teams','players','avail','how'].forEach(s=>$(s).hidden=s!==v);
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===v||(v==='game'&&b.dataset.tab==='today')));
   if(v==='how')renderHowTab();
 }
@@ -116,7 +116,7 @@ function renderGlance(gs){
   out.push(gaps.length?`Biggest disagreement with the betting market: <b>${esc(gaps[0][0].away)} at ${esc(gaps[0][0].home)}</b>. Our model is ${gaps[0][1].pts.toFixed(0)} points higher on ${esc(gaps[0][1].t)}. ${gaps.length>1?`${gaps.length-1} other game${gaps.length>2?'s':''} differ by 3+ points.`:''}`:'Our model and the betting market are within 3 points on every game.');
   const sc0=gs.flatMap(g=>['away','home'].map(s=>({g,s:scenario(g,s)}))).filter(x=>x.s.backup.p_play!=null&&x.s.backup.p_play<.95), sc=sc0.filter(x=>x.s.backup.p_play<.8), minor=sc0.length-sc.length;
   out.push(sc0.length?`Quarterback watch: ${sc.length?sc.map(x=>`<b>${esc(x.s.starter)}</b> (${esc(x.s.team)}, ${pct(x.s.backup.p_play)} to play)`).join(', ')+'.':'no starter is below 80% to play.'}${minor?` ${minor} other starter${minor>1?'s are':' is'} listed but expected to play.`:''}`:(AV&&AV.inj_week===week?'No expected starting quarterback is in doubt on the injury report.':`No Week ${week} injury report yet.`));
-  $('glance').innerHTML=out.map(x=>`<li>${x}</li>`).join('');
+  $('glance').innerHTML=out.map(x=>`<li>${x}</li>`).join(''); betGlance();
 }
 function renderScoreCard(){
   const E=D.records.find(r=>r.key==='E'), M=D.records.find(r=>r.key==='mkt_home'), H=D.eval.holdout.find(r=>r.key==='E');

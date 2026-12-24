@@ -50,6 +50,11 @@ def model():
     print('site/data.json and site/eval.json updated; upcoming week locked in locks/')
 
 
+def betting_plan():
+    """Grade past picks and add new ones inside the $50 allowance; site/betplan.json is the page's data and the ledger."""
+    subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'betting', 'plan.py'), os.path.join(SITE, 'data.json'), os.path.join(SITE, 'betplan.json')], check=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--season', type=int, default=int(os.environ.get('SEASON', 2026)))
@@ -61,6 +66,7 @@ def main():
         fetch_data.fetch(a.season)
     if not a.availability:
         model()
+        betting_plan()
     availability(a.season)
 
 

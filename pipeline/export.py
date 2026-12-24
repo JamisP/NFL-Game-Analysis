@@ -35,6 +35,11 @@ for k in ['def_epa', 'def_pass_epa', 'def_rush_epa', 'def_sr', 'def_expl', 'off_
 tr['def_sack_rate_rk'] = tr.def_sack_rate.rank(ascending=False).astype(int)
 tr['st_rk'] = tr.st.rank(ascending=False).astype(int); tr['elo_rk'] = tr.elo.rank(ascending=False).astype(int)
 tr['net_epa'] = tr.off_epa - tr.def_epa; tr['net_rk'] = tr.net_epa.rank(ascending=False).astype(int)
+# spread prices for the betting plan (not a model input)
+_gc = pd.read_csv(f'{D}/games.csv')
+SO = {s: {k: int(v) for k, v in zip(_gc.game_id, _gc[f'{s}_spread_odds']) if not pd.isna(v)} for s in ('home', 'away')}
+# starting QBs as the schedule file lists them; the betting plan skips games where they differ from the model's expected starter
+QBN = {s: {k: v for k, v in zip(_gc.game_id, _gc[f'{s}_qb_name']) if isinstance(v, str)} for s in ('home', 'away')}
 def r3(x): return None if x is None or (isinstance(x, float) and np.isnan(x)) else round(float(x), 4)
 
 def game_obj(r):
@@ -43,6 +48,9 @@ def game_obj(r):
     o = dict(id=r.game_id, season=int(r.season), week=int(r.week), date=str(r.gameday.date()), time=r.gametime, away=r.away, home=r.home,
              E=r3(r.E), A=r3(r.A), B=r3(r.B), C=r3(r.C), D=r3(r.D), elo=r3(r.elo_p), mkt=r3(r.mkt_home), spread=r3(r.spread_line), total_line=r3(r.total_line),
              home_ml=None if pd.isna(r.home_ml) else int(r.home_ml), away_ml=None if pd.isna(r.away_ml) else int(r.away_ml),
+             home_spread_odds=SO['home'].get(r.game_id), away_spread_odds=SO['away'].get(r.game_id),
+             qb_listed_h=QBN['home'].get(r.game_id), qb_listed_a=QBN['away'].get(r.game_id),
+             qb_differs=[t for t, x, y in ((r.away, r.qb_a, r.actual_qb_a), (r.home, r.qb_h, r.actual_qb_h)) if isinstance(y, str) and x != y],
              margin=round(float(r.margin), 1), total=round(float(r.total), 1), hp=round(float(hp), 1), ap=round(float(ap), 1),
              qb_h=r.qbname_h, qb_a=r.qbname_a, qbr_h=r3(r.qbr_h), qbr_a=r3(r.qbr_a), qbchg_h=int(r.qbchg_h), qbchg_a=int(r.qbchg_a),
              inj_h=r.inj_names_h, inj_a=r.inj_names_a, inj_off_h=r3(r.inj_off_h), inj_off_a=r3(r.inj_off_a), inj_def_h=r3(r.inj_def_h), inj_def_a=r3(r.inj_def_a),

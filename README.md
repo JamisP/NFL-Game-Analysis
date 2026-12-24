@@ -38,3 +38,8 @@ python pipeline/availability.py DATA OUT      # each refresh: OUT/availability.j
 `availability.py` needs `injuries_2026`, `roster_weekly_2026`, `depth_charts_2026` and `snap_counts_2026` from nflverse plus `games.csv`. It builds, for all 32 teams: active / reserve-IR / practice-squad counts, roster moves since each team's previous week, depth-chart starters, and every player on the current injury report with practice participation, game status, usual snap share, next man up and a chance to play taken from 2016-2025 history. It also writes a timestamped `injury_report_<season>_wk<NN>_<time>.csv` so the report can be followed through the week. Refresh it on practice-report days (Wednesday to Friday afternoons, Eastern). Model E is unchanged: it still counts only regulars listed Out or Doubtful.
 
 `locks/` holds timestamped pregame forecasts. They are never edited after kickoff.
+
+## Betting plan ($50 per week)
+`python betting/plan.py site/data.json site/betplan.json` grades earlier picks and adds paper bets for the next unplayed week: moneylines and spreads, giving or taking points. The rules match the NHL plan: win chance = 50% model E + 50% no-vig market, 3% minimum edge, prices from -200 to +200, one bet per game, quarter Kelly on a $500 bankroll, $15 maximum, never more than $50 per week. Games with an unclear starting quarterback are held. When a feed has no spread price, -110 is assumed and marked with * on the page.
+
+`site/betplan.json` is the ledger as well as the page's data, so always run the script on the latest copy. Picks are never changed once written. `refresh/run_daily.py` runs this step. On past games these rules lost money (-9.9% on $1,107 staked, 2025 to 2026 Week 15); the Betting plan tab shows the breakdown.
