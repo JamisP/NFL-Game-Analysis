@@ -38,3 +38,12 @@ python pipeline/availability.py DATA OUT      # each refresh: OUT/availability.j
 `availability.py` needs `injuries_2026`, `roster_weekly_2026`, `depth_charts_2026` and `snap_counts_2026` from nflverse plus `games.csv`. It builds, for all 32 teams: active / reserve-IR / practice-squad counts, roster moves since each team's previous week, depth-chart starters, and every player on the current injury report with practice participation, game status, usual snap share, next man up and a chance to play taken from 2016-2025 history. It also writes a timestamped `injury_report_<season>_wk<NN>_<time>.csv` so the report can be followed through the week. Refresh it on practice-report days (Wednesday to Friday afternoons, Eastern). Model E is unchanged: it still counts only regulars listed Out or Doubtful.
 
 `locks/` holds timestamped pregame forecasts. They are never edited after kickoff.
+
+### Second, near-kickoff lock
+Each week has two locks. `locks/<season>_wk<NN>.csv` is made on Tuesday by `export.py`. `locks/<season>_wk<NN>_final.csv` is made about 80 minutes before each kickoff window (Thursday, Saturday, Sunday 1 PM, Sunday 4 PM, Sunday night, Monday) with the confirmed starting QBs:
+```
+python refresh/fetch_data.py --season 2026     # fresh data (or NFL_DATA=... for another folder)
+python pipeline/build_team_games.py DATA       # relock.py reads its output
+python experiments/relock.py DATA locks/2026_wk17_final.csv starters.json
+```
+`starters.json` maps each game in the window to its starters' gsis ids and where they were confirmed: `{"2026_17_X_Y": {"home": "00-...", "away": "00-...", "source": "..."}}`. Take the ids from `roster_weekly_<season>.parquet` and confirm them against the final injury report and news; the QB names in `games.csv` are often stale. The script uses the frozen model E, adds only games that have not kicked off, and never changes a row already written. The final file has a `qb_source` column in place of `injury_report_week`; join the two locks on `game_id`.
